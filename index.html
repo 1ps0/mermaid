@@ -1,0 +1,920 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mermaid Diagram Viewer</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/mermaid/10.9.1/mermaid.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            transition: all 0.3s ease;
+        }
+
+        body.dark-theme {
+            background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%);
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 15px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+            backdrop-filter: blur(10px);
+            transition: all 0.3s ease;
+        }
+
+        .dark-theme .container {
+            background: rgba(45, 52, 54, 0.95);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+        }
+
+        .header {
+            background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+            transition: all 0.3s ease;
+        }
+
+        .dark-theme .header {
+            background: linear-gradient(135deg, #1a252f 0%, #2c3e50 100%);
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            font-weight: 300;
+        }
+
+        .header p {
+            opacity: 0.9;
+            font-size: 1.1rem;
+        }
+
+        .main-content {
+            display: flex;
+            min-height: 70vh;
+        }
+
+        .editor-panel {
+            flex: 1;
+            border-right: 2px solid #e0e0e0;
+            display: flex;
+            flex-direction: column;
+            transition: all 0.3s ease;
+        }
+
+        .dark-theme .editor-panel {
+            border-right-color: #4a4a4a;
+        }
+
+        .panel-header {
+            background: #f8f9fa;
+            padding: 15px 20px;
+            border-bottom: 1px solid #e0e0e0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: all 0.3s ease;
+        }
+
+        .dark-theme .panel-header {
+            background: #3c4043;
+            border-bottom-color: #4a4a4a;
+        }
+
+        .panel-title {
+            font-weight: 600;
+            color: #2c3e50;
+            font-size: 1.1rem;
+            transition: all 0.3s ease;
+        }
+
+        .dark-theme .panel-title {
+            color: #e8eaed;
+        }
+
+        .controls {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            transition: all 0.3s ease;
+            font-weight: 500;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #3498db, #2980b9);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(52, 152, 219, 0.4);
+        }
+
+        .btn-secondary {
+            background: #ecf0f1;
+            color: #2c3e50;
+        }
+
+        .btn-secondary:hover {
+            background: #d5dbdb;
+        }
+
+        .theme-select {
+            padding: 8px 12px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            background: white;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .dark-theme .theme-select {
+            background: #2d3436;
+            border-color: #4a4a4a;
+            color: #e8eaed;
+        }
+
+        #editor {
+            flex: 1;
+            width: 100%;
+            padding: 20px;
+            border: none;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            line-height: 1.5;
+            resize: none;
+            outline: none;
+            background: #fafafa;
+            color: #333;
+            transition: all 0.3s ease;
+        }
+
+        .dark-theme #editor {
+            background: #2d3436;
+            color: #e8eaed;
+        }
+
+        .viewer-panel {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        #viewer {
+            flex: 1;
+            padding: 20px;
+            background: white;
+            overflow: auto;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 400px;
+            transition: all 0.3s ease;
+        }
+
+        .dark-theme #viewer {
+            background: #2d3436;
+        }
+
+        /* Mermaid diagram styling for light mode */
+        .mermaid {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif !important;
+        }
+
+        /* Dark theme overrides for Mermaid diagrams */
+        .dark-theme .mermaid .node rect,
+        .dark-theme .mermaid .node circle,
+        .dark-theme .mermaid .node ellipse,
+        .dark-theme .mermaid .node polygon {
+            fill: #374151 !important;
+            stroke: #9ca3af !important;
+        }
+
+        .dark-theme .mermaid .node .label {
+            color: #f3f4f6 !important;
+        }
+
+        .dark-theme .mermaid .edgePath .path {
+            stroke: #9ca3af !important;
+        }
+
+        .dark-theme .mermaid .edgeLabel {
+            background-color: #2d3436 !important;
+            color: #f3f4f6 !important;
+        }
+
+        .dark-theme .mermaid .marker {
+            fill: #9ca3af !important;
+            stroke: #9ca3af !important;
+        }
+
+        /* Flowchart specific styling */
+        .dark-theme .mermaid .flowchart-link {
+            stroke: #9ca3af !important;
+        }
+
+        /* Sequence diagram styling */
+        .dark-theme .mermaid .actor {
+            fill: #374151 !important;
+            stroke: #9ca3af !important;
+        }
+
+        .dark-theme .mermaid .actor-line {
+            stroke: #6b7280 !important;
+        }
+
+        .dark-theme .mermaid .messageLine0,
+        .dark-theme .mermaid .messageLine1 {
+            stroke: #9ca3af !important;
+        }
+
+        .dark-theme .mermaid .messageText {
+            fill: #f3f4f6 !important;
+        }
+
+        .dark-theme .mermaid .loopText,
+        .dark-theme .mermaid .labelText {
+            fill: #f3f4f6 !important;
+        }
+
+        /* Gantt chart styling */
+        .dark-theme .mermaid .section0,
+        .dark-theme .mermaid .section1,
+        .dark-theme .mermaid .section2,
+        .dark-theme .mermaid .section3 {
+            fill: #374151 !important;
+        }
+
+        .dark-theme .mermaid .grid .tick line {
+            stroke: #6b7280 !important;
+        }
+
+        .dark-theme .mermaid .grid .tick text {
+            fill: #f3f4f6 !important;
+        }
+
+        /* Pie chart styling */
+        .dark-theme .mermaid .pie-title-text {
+            fill: #f3f4f6 !important;
+        }
+
+        .dark-theme .mermaid .slice-text {
+            fill: #1f2937 !important;
+            font-weight: bold !important;
+        }
+
+        /* Git graph styling */
+        .dark-theme .mermaid .commit-id,
+        .dark-theme .mermaid .commit-msg,
+        .dark-theme .mermaid .branch-label {
+            fill: #f3f4f6 !important;
+        }
+
+        /* Class diagram styling */
+        .dark-theme .mermaid .classBox {
+            fill: #374151 !important;
+            stroke: #9ca3af !important;
+        }
+
+        .dark-theme .mermaid .classText {
+            fill: #f3f4f6 !important;
+        }
+
+        /* State diagram styling */
+        .dark-theme .mermaid .state {
+            fill: #374151 !important;
+            stroke: #9ca3af !important;
+        }
+
+        .dark-theme .mermaid .stateText {
+            fill: #f3f4f6 !important;
+        }
+
+        /* ER diagram styling */
+        .dark-theme .mermaid .er.entityBox {
+            fill: #374151 !important;
+            stroke: #9ca3af !important;
+        }
+
+        .dark-theme .mermaid .er.attributeBoxOdd,
+        .dark-theme .mermaid .er.attributeBoxEven {
+            fill: #4b5563 !important;
+            stroke: #9ca3af !important;
+        }
+
+        /* Journey diagram styling */
+        .dark-theme .mermaid .journey-section {
+            fill: #374151 !important;
+            stroke: #9ca3af !important;
+        }
+
+        /* Generic text styling */
+        .dark-theme .mermaid text {
+            fill: #f3f4f6 !important;
+        }
+
+        .dark-theme .mermaid tspan {
+            fill: #f3f4f6 !important;
+        }
+
+        /* Background and borders */
+        .dark-theme .mermaid .cluster rect {
+            fill: #4b5563 !important;
+            stroke: #9ca3af !important;
+        }
+
+        .dark-theme .mermaid .cluster text {
+            fill: #f3f4f6 !important;
+        }
+
+        /* Timeline styling */
+        .dark-theme .mermaid .timeline-box {
+            fill: #374151 !important;
+            stroke: #9ca3af !important;
+        }
+
+        /* Quadrant chart styling */
+        .dark-theme .mermaid .quadrant-point {
+            stroke: #9ca3af !important;
+        }
+
+        .dark-theme .mermaid .quadrant-text {
+            fill: #f3f4f6 !important;
+        }
+
+        .error-message {
+            color: #e74c3c;
+            background: #fdf2f2;
+            padding: 15px;
+            border-left: 4px solid #e74c3c;
+            margin: 20px;
+            border-radius: 0 6px 6px 0;
+            font-family: monospace;
+            white-space: pre-wrap;
+        }
+
+
+
+        @media (max-width: 768px) {
+            .main-content {
+                flex-direction: column;
+            }
+            
+            .editor-panel {
+                border-right: none;
+                border-bottom: 2px solid #e0e0e0;
+            }
+            
+            .header h1 {
+                font-size: 2rem;
+            }
+            
+            .controls {
+                flex-wrap: wrap;
+            }
+        }
+
+        /* Mermaid diagram styling */
+        .mermaid {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif !important;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🧜‍♀️ Mermaid Diagram Viewer</h1>
+            <p>Create beautiful diagrams with Mermaid syntax</p>
+        </div>
+        
+        <div class="main-content">
+            <div class="editor-panel">
+                <div class="panel-header">
+                    <span class="panel-title">📝 Editor</span>
+                    <div class="controls">
+                        <select id="uiThemeSelect" class="theme-select">
+                            <option value="system">System</option>
+                            <option value="light">Light</option>
+                            <option value="dark">Dark</option>
+                        </select>
+                        <select id="diagramThemeSelect" class="theme-select">
+                            <option value="default">Default</option>
+                            <option value="dark">Dark</option>
+                            <option value="forest">Forest</option>
+                            <option value="neutral">Neutral</option>
+                        </select>
+                        <input type="file" id="fileInput" accept=".md,.mmd,.mermaid,.txt,.json" style="display: none;">
+                        <button class="btn btn-secondary" id="loadBtn">Load File</button>
+                        <button class="btn btn-primary" id="renderBtn">Render</button>
+                    </div>
+                </div>
+                <textarea id="editor" placeholder="Enter your Mermaid diagram code here...">graph TD
+    A[Start] --> B{Is it working?}
+    B -->|Yes| C[Great!]
+    B -->|No| D[Debug]
+    D --> B
+    C --> E[End]</textarea>
+            </div>
+            
+            <div class="resizer" id="resizer"></div>
+            
+            <div class="viewer-panel">
+                <div class="panel-header">
+                    <span class="panel-title">👁️ Preview</span>
+                    <div class="controls">
+                        <button class="btn btn-secondary" id="downloadBtn">Download SVG</button>
+                    </div>
+                </div>
+                <div id="viewer"></div>
+            </div>
+        </div>
+    </div>
+
+
+
+    <script>
+        // Initialize Mermaid
+        mermaid.initialize({
+            startOnLoad: false,
+            theme: 'default',
+            securityLevel: 'loose',
+            fontFamily: 'Segoe UI, Tahoma, Geneva, Verdana, sans-serif'
+        });
+
+        // Elements
+        const editor = document.getElementById('editor');
+        const viewer = document.getElementById('viewer');
+        const renderBtn = document.getElementById('renderBtn');
+        const downloadBtn = document.getElementById('downloadBtn');
+        const diagramThemeSelect = document.getElementById('diagramThemeSelect');
+        const uiThemeSelect = document.getElementById('uiThemeSelect');
+        const loadBtn = document.getElementById('loadBtn');
+        const fileInput = document.getElementById('fileInput');
+
+        // Load file
+        function loadFile() {
+            fileInput.click();
+        }
+
+        // Handle file selection
+        function handleFileLoad(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                let content = e.target.result;
+                
+                // Extract Mermaid content from markdown files
+                if (file.name.endsWith('.md')) {
+                    // Look for mermaid code blocks
+                    const mermaidBlockRegex = /```(?:mermaid|graph|sequenceDiagram|gantt|pie|gitgraph|flowchart|classDiagram|stateDiagram|erDiagram|journey|quadrantChart|sankey|timeline|mindmap|gitGraph)\s*\n([\s\S]*?)\n```/gi;
+                    const matches = content.match(mermaidBlockRegex);
+                    if (matches && matches.length > 0) {
+                        // Extract the first mermaid diagram found
+                        content = matches[0].replace(/```(?:mermaid|graph|sequenceDiagram|gantt|pie|gitgraph|flowchart|classDiagram|stateDiagram|erDiagram|journey|quadrantChart|sankey|timeline|mindmap|gitGraph)\s*\n/, '').replace(/\n```$/, '');
+                    }
+                }
+                // Handle JSON files (Mermaid config or data)
+                else if (file.name.endsWith('.json')) {
+                    try {
+                        const jsonData = JSON.parse(content);
+                        if (jsonData.mermaid) {
+                            content = jsonData.mermaid;
+                        } else if (jsonData.diagram) {
+                            content = jsonData.diagram;
+                        }
+                        // If it's just JSON data, leave as is for potential use in diagrams
+                    } catch (e) {
+                        // If JSON parsing fails, treat as plain text
+                    }
+                }
+                
+                editor.value = content;
+                renderDiagram();
+            };
+            reader.readAsText(file);
+        }
+
+        // Resizer functionality
+        function initResizer() {
+            const resizer = document.getElementById('resizer');
+            const editorPanel = document.querySelector('.editor-panel');
+            const mainContent = document.querySelector('.main-content');
+            let isResizing = false;
+
+            resizer.addEventListener('mousedown', (e) => {
+                isResizing = true;
+                document.body.style.cursor = 'col-resize';
+                document.body.style.userSelect = 'none';
+            });
+
+            document.addEventListener('mousemove', (e) => {
+                if (!isResizing) return;
+
+                const containerRect = mainContent.getBoundingClientRect();
+                const newWidth = ((e.clientX - containerRect.left) / containerRect.width) * 100;
+                
+                // Constrain between 20% and 80%
+                if (newWidth >= 20 && newWidth <= 80) {
+                    editorPanel.style.width = newWidth + '%';
+                }
+            });
+
+            document.addEventListener('mouseup', () => {
+                isResizing = false;
+                document.body.style.cursor = '';
+                document.body.style.userSelect = '';
+            });
+
+            // Touch support for mobile
+            resizer.addEventListener('touchstart', (e) => {
+                isResizing = true;
+                e.preventDefault();
+            });
+
+            document.addEventListener('touchmove', (e) => {
+                if (!isResizing) return;
+                e.preventDefault();
+                
+                const touch = e.touches[0];
+                const containerRect = mainContent.getBoundingClientRect();
+                const newWidth = ((touch.clientX - containerRect.left) / containerRect.width) * 100;
+                
+                if (newWidth >= 20 && newWidth <= 80) {
+                    editorPanel.style.width = newWidth + '%';
+                }
+            });
+
+            document.addEventListener('touchend', () => {
+                isResizing = false;
+            });
+        }
+
+        let currentSvg = null;
+
+        // Render diagram
+        async function renderDiagram() {
+            const code = editor.value.trim();
+            if (!code) return;
+
+            try {
+                viewer.innerHTML = '';
+                const { svg } = await mermaid.render('diagram', code);
+                viewer.innerHTML = svg;
+                currentSvg = svg;
+            } catch (error) {
+                viewer.innerHTML = `<div class="error-message">Error rendering diagram:\n${error.message}</div>`;
+                currentSvg = null;
+            }
+        }
+
+        // Download SVG
+        function downloadSvg() {
+            if (!currentSvg) {
+                alert('No diagram to download. Please render a diagram first.');
+                return;
+            }
+            
+            const blob = new Blob([currentSvg], { type: 'image/svg+xml' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'mermaid-diagram.svg';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        // Change diagram theme
+        function changeDiagramTheme() {
+            const theme = diagramThemeSelect.value;
+            const isDarkUI = document.body.classList.contains('dark-theme');
+            
+            mermaid.initialize({
+                startOnLoad: false,
+                theme: theme,
+                securityLevel: 'loose',
+                fontFamily: 'Segoe UI, Tahoma, Geneva, Verdana, sans-serif',
+                themeVariables: (isDarkUI && theme !== 'dark') ? {
+                    // Primary colors (main nodes)
+                    primaryColor: '#3b82f6',
+                    primaryTextColor: '#ffffff',
+                    primaryBorderColor: '#60a5fa',
+                    
+                    // Secondary colors (secondary nodes)
+                    secondaryColor: '#10b981',
+                    secondBorderColor: '#34d399',
+                    
+                    // Tertiary colors (tertiary nodes)
+                    tertiaryColor: '#f59e0b',
+                    tertiaryTextColor: '#000000',
+                    tertiaryBorderColor: '#fbbf24',
+                    
+                    // Additional color variants
+                    c0: '#3b82f6', // Blue
+                    c1: '#10b981', // Green
+                    c2: '#f59e0b', // Amber
+                    c3: '#ef4444', // Red
+                    c4: '#8b5cf6', // Violet
+                    c5: '#06b6d4', // Cyan
+                    c6: '#f97316', // Orange
+                    c7: '#ec4899', // Pink
+                    
+                    // Line and connection colors
+                    lineColor: '#94a3b8',
+                    edgeLabelBackground: '#1f2937',
+                    
+                    // Background and section colors
+                    background: '#1f2937',
+                    mainBkg: '#374151',
+                    secondBkg: '#4b5563',
+                    tertiaryBkg: '#6b7280',
+                    
+                    // Grid and chart colors
+                    gridColor: '#6b7280',
+                    sectionBkgColor: '#374151',
+                    altSectionBkgColor: '#4b5563',
+                    
+                    // Gantt chart specific colors
+                    cScale0: '#3b82f6',
+                    cScale1: '#10b981', 
+                    cScale2: '#f59e0b',
+                    cScale3: '#ef4444',
+                    cScale4: '#8b5cf6',
+                    cScale5: '#06b6d4',
+                    cScale6: '#f97316',
+                    cScale7: '#ec4899',
+                    cScale8: '#64748b',
+                    cScale9: '#84cc16',
+                    cScale10: '#06b6d4',
+                    cScale11: '#d946ef',
+                    
+                    // Pie chart colors
+                    pie1: '#3b82f6',
+                    pie2: '#10b981',
+                    pie3: '#f59e0b', 
+                    pie4: '#ef4444',
+                    pie5: '#8b5cf6',
+                    pie6: '#06b6d4',
+                    pie7: '#f97316',
+                    pie8: '#ec4899',
+                    pie9: '#64748b',
+                    pie10: '#84cc16',
+                    pie11: '#d946ef',
+                    pie12: '#06b6d4',
+                    
+                    // State diagram colors
+                    state1: '#3b82f6',
+                    state2: '#10b981',
+                    state3: '#f59e0b',
+                    state4: '#ef4444',
+                    
+                    // Sequence diagram colors
+                    actorBkg: '#374151',
+                    actorBorder: '#60a5fa',
+                    actorTextColor: '#ffffff',
+                    actorLineColor: '#94a3b8',
+                    signalColor: '#94a3b8',
+                    signalTextColor: '#ffffff',
+                    
+                    // Class diagram colors
+                    classText: '#ffffff',
+                    
+                    // Journey diagram colors
+                    fillType0: '#3b82f6',
+                    fillType1: '#10b981',
+                    fillType2: '#f59e0b',
+                    fillType3: '#ef4444',
+                    fillType4: '#8b5cf6',
+                    fillType5: '#06b6d4',
+                    fillType6: '#f97316',
+                    fillType7: '#ec4899'
+                } : {}
+            });
+            renderDiagram();
+        }
+
+        // Change UI theme
+        function changeUITheme() {
+            const theme = uiThemeSelect.value;
+            const body = document.body;
+            let isDarkMode = false;
+            
+            if (theme === 'system') {
+                // Use system preference
+                if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+                    body.classList.add('dark-theme');
+                    isDarkMode = true;
+                } else {
+                    body.classList.remove('dark-theme');
+                    isDarkMode = false;
+                }
+            } else if (theme === 'dark') {
+                body.classList.add('dark-theme');
+                isDarkMode = true;
+            } else {
+                body.classList.remove('dark-theme');
+                isDarkMode = false;
+            }
+            
+            // Update Mermaid theme based on UI theme
+            updateMermaidForUITheme(isDarkMode);
+        }
+
+        // Update Mermaid configuration for UI theme
+        function updateMermaidForUITheme(isDarkMode) {
+            const currentDiagramTheme = diagramThemeSelect.value;
+            let mermaidTheme = currentDiagramTheme;
+            
+            // Force dark theme for diagrams when UI is dark, unless already using a dark theme
+            if (isDarkMode && (currentDiagramTheme === 'default' || currentDiagramTheme === 'forest' || currentDiagramTheme === 'neutral')) {
+                mermaidTheme = 'dark';
+            } else if (!isDarkMode && currentDiagramTheme === 'dark' && diagramThemeSelect.value !== 'dark') {
+                // If UI switched to light but diagram theme was auto-set to dark, revert
+                mermaidTheme = 'default';
+            }
+            
+            mermaid.initialize({
+                startOnLoad: false,
+                theme: mermaidTheme,
+                securityLevel: 'loose',
+                fontFamily: 'Segoe UI, Tahoma, Geneva, Verdana, sans-serif',
+                themeVariables: isDarkMode ? {
+                    // Primary colors (main nodes)
+                    primaryColor: '#3b82f6',
+                    primaryTextColor: '#ffffff',
+                    primaryBorderColor: '#60a5fa',
+                    
+                    // Secondary colors (secondary nodes)
+                    secondaryColor: '#10b981',
+                    secondBorderColor: '#34d399',
+                    
+                    // Tertiary colors (tertiary nodes)
+                    tertiaryColor: '#f59e0b',
+                    tertiaryTextColor: '#000000',
+                    tertiaryBorderColor: '#fbbf24',
+                    
+                    // Additional color variants
+                    c0: '#3b82f6', // Blue
+                    c1: '#10b981', // Green
+                    c2: '#f59e0b', // Amber
+                    c3: '#ef4444', // Red
+                    c4: '#8b5cf6', // Violet
+                    c5: '#06b6d4', // Cyan
+                    c6: '#f97316', // Orange
+                    c7: '#ec4899', // Pink
+                    
+                    // Line and connection colors
+                    lineColor: '#94a3b8',
+                    edgeLabelBackground: '#1f2937',
+                    
+                    // Background and section colors
+                    background: '#1f2937',
+                    mainBkg: '#374151',
+                    secondBkg: '#4b5563',
+                    tertiaryBkg: '#6b7280',
+                    
+                    // Grid and chart colors
+                    gridColor: '#6b7280',
+                    sectionBkgColor: '#374151',
+                    altSectionBkgColor: '#4b5563',
+                    
+                    // Gantt chart specific colors
+                    cScale0: '#3b82f6',
+                    cScale1: '#10b981', 
+                    cScale2: '#f59e0b',
+                    cScale3: '#ef4444',
+                    cScale4: '#8b5cf6',
+                    cScale5: '#06b6d4',
+                    cScale6: '#f97316',
+                    cScale7: '#ec4899',
+                    cScale8: '#64748b',
+                    cScale9: '#84cc16',
+                    cScale10: '#06b6d4',
+                    cScale11: '#d946ef',
+                    
+                    // Pie chart colors
+                    pie1: '#3b82f6',
+                    pie2: '#10b981',
+                    pie3: '#f59e0b', 
+                    pie4: '#ef4444',
+                    pie5: '#8b5cf6',
+                    pie6: '#06b6d4',
+                    pie7: '#f97316',
+                    pie8: '#ec4899',
+                    pie9: '#64748b',
+                    pie10: '#84cc16',
+                    pie11: '#d946ef',
+                    pie12: '#06b6d4',
+                    
+                    // State diagram colors
+                    state1: '#3b82f6',
+                    state2: '#10b981',
+                    state3: '#f59e0b',
+                    state4: '#ef4444',
+                    
+                    // Sequence diagram colors
+                    actorBkg: '#374151',
+                    actorBorder: '#60a5fa',
+                    actorTextColor: '#ffffff',
+                    actorLineColor: '#94a3b8',
+                    signalColor: '#94a3b8',
+                    signalTextColor: '#ffffff',
+                    
+                    // Class diagram colors
+                    classText: '#ffffff',
+                    
+                    // Journey diagram colors
+                    fillType0: '#3b82f6',
+                    fillType1: '#10b981',
+                    fillType2: '#f59e0b',
+                    fillType3: '#ef4444',
+                    fillType4: '#8b5cf6',
+                    fillType5: '#06b6d4',
+                    fillType6: '#f97316',
+                    fillType7: '#ec4899'
+                } : {}
+            });
+            
+            // Re-render the current diagram with new theme
+            if (editor.value.trim()) {
+                renderDiagram();
+            }
+        }
+
+        // System theme change listener
+        function setupSystemThemeListener() {
+            if (window.matchMedia) {
+                const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
+                mediaQuery.addEventListener('change', () => {
+                    if (uiThemeSelect.value === 'system') {
+                        changeUITheme();
+                    }
+                });
+            }
+        }
+
+
+
+        // Event listeners
+        renderBtn.addEventListener('click', renderDiagram);
+        downloadBtn.addEventListener('click', downloadSvg);
+        diagramThemeSelect.addEventListener('change', changeDiagramTheme);
+        uiThemeSelect.addEventListener('change', changeUITheme);
+        loadBtn.addEventListener('click', loadFile);
+        fileInput.addEventListener('change', handleFileLoad);
+
+        // Auto-render on input (debounced)
+        let renderTimeout;
+        editor.addEventListener('input', () => {
+            clearTimeout(renderTimeout);
+            renderTimeout = setTimeout(renderDiagram, 500);
+        });
+
+
+
+        // Keyboard shortcuts
+        document.addEventListener('keydown', (e) => {
+            if (e.ctrlKey || e.metaKey) {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    renderDiagram();
+                } else if (e.key === 's') {
+                    e.preventDefault();
+                    downloadSvg();
+                }
+            }
+        });
+
+        // Initialize
+        setupSystemThemeListener();
+        changeUITheme(); // Set initial theme
+        initResizer(); // Set up column resizing
+        renderDiagram();
+    </script>
+</body>
+</html>
